@@ -1,0 +1,9 @@
+services:
+  graph:
+    build:
+      context: plotly/
+      dockerfile: Dockerfile
+    volumes:
+      - ./scripts:/app/scripts
+      - ./output:/app/output
+    command: bash

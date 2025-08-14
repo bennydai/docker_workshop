@@ -1,0 +1,32 @@
+services:
+  orb_slam:
+    image: orb_slam
+    network_mode: host
+    volumes:
+      - "/tmp/.X11-unix:/tmp/.X11-unix"
+    environment:
+      - DISPLAY=$DISPLAY
+      - QT_X11_NO_MITSHM=1
+    command: /bin/bash -c "source /root/catkin_ws/devel/setup.bash; roslaunch orb_slam2_ros davis.launch"
+
+  rosbag_player:
+    image: ros:noetic-perception
+    volumes:
+      - ./data:/data
+    network_mode: host
+    command: rosbag play -l /data/shapes_6dof.bag
+    depends_on:
+      - orb_slam
+
+  rviz:
+    image: orb_slam
+    network_mode: host
+    volumes:
+      - "/tmp/.X11-unix:/tmp/.X11-unix"
+    environment:
+      - DISPLAY=$DISPLAY
+      - QT_X11_NO_MITSHM=1
+    command: /bin/bash -c "source /root/catkin_ws/devel/setup.bash; sleep 2; rosrun rqt_image_view rqt_image_view"
+    depends_on:
+      - orb_slam
+      - rosbag_player

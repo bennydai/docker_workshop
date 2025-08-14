@@ -1,0 +1,43 @@
+services:
+  orb_slam:
+    image: orb_slam
+    network_mode: host
+    volumes:
+      - "/tmp/.X11-unix:/tmp/.X11-unix"
+    environment:
+      - DISPLAY=$DISPLAY
+      - QT_X11_NO_MITSHM=1
+    command: /bin/bash -c "source /root/catkin_ws/devel/setup.bash; roslaunch orb_slam2_ros davis.launch"
+
+  rosbag_player:
+    image: ros:noetic-perception
+    volumes:
+      - ./data:/data
+    network_mode: host
+    command: rosbag play -l /data/shapes_6dof.bag
+    depends_on:
+      - orb_slam
+
+  rosbridge:
+    image: ros:foxy-ros1-bridge-focal
+    network_mode: host
+    ipc: host
+    command: ros2 run ros1_bridge dynamic_bridge --bridge-all-1to2-topics
+    depends_on:
+      - orb_slam
+      - rosbag_player
+
+  ros_jazzy:
+    build:
+      context: ros_jazzy
+      dockerfile: Dockerfile
+    network_mode: host
+    ipc: host
+    volumes:
+      - "/tmp/.X11-unix:/tmp/.X11-unix"
+    environment:
+      - DISPLAY=$DISPLAY
+      - QT_X11_NO_MITSHM=1
+    command: rqt
+    depends_on:
+      - rosbridge
